@@ -5,10 +5,6 @@ use crate::structures::QuadPackedData;
 
 pub type DispatchFn = extern "C" fn(*mut CVMTaskState);
 
-pub mod ame;
-
-pub use ame::*;
-
 /// If the pointer goes NULL
 /// You must use the 1st unsigned integer to get the module
 /// The second integer represents the `.text` block
@@ -52,10 +48,8 @@ pub struct VMTaskState {
   #[cfg(target_pointer_width = "32")]
   _2: [u8; 4],
 
-  /// SaVM Aggressive Matrix Extension Registers
-  ///
-  /// Used by Interpreter and Tier 1 JIT
-  pub ame: *mut AggressiveMatrixExtension,
+  /// Reserved
+  pub reserved: *mut (),
   #[cfg(target_pointer_width = "32")]
   _3: [u8; 4],
 
@@ -119,9 +113,7 @@ pub union Packed64 {
 pub mod FLAGS {
   /// This VMTaskState is the 1st task state in the chain
   /// This means only this task chain can actually request vm to poll
-  pub const FLAG_FIRST: u32 = 0b000000000000000000000000000000001;
-
-  pub const FLAG_JUMP_TO_RESUME: u32 = 0b000000000000000000000000000000010;
+  pub const FLAG_JUMP_TO_RESUME: u32 = 0b000000000000000000000000000000001;
 }
 
 #[rustfmt::skip]
