@@ -8,6 +8,7 @@ pub use serde;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+/// cbindgen:export
 pub struct R7R8 {
   pub r7: QuadPackedData,
   pub r8: QuadPackedData,
@@ -21,6 +22,7 @@ unsafe impl FFISafe for R7R8 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+/// cbindgen:export
 pub union QuadPackedData {
   pub u64: u64,
   pub i64: i64,
@@ -32,15 +34,6 @@ pub union QuadPackedData {
   pub i8: i8,
   pub f32: f32,
   pub f64: f64,
-
-  // SIMD
-  pub u8x8: [u8; 8],
-  pub u16x4: [u16; 4],
-  pub u32x2: [u32; 2],
-  pub i8x8: [i8; 8],
-  pub i16x4: [i16; 4],
-  pub i32x2: [i32; 2],
-  pub f32x2: [f32; 2],
 
   // Complex
   pub pointer: *mut c_void,

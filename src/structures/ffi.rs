@@ -28,6 +28,7 @@ pub struct FDecl {
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone)]
+/// cbindgen:export
 pub enum CallSig {
   /// Define your own Calling Signature
   CDef(CDef),
@@ -64,6 +65,7 @@ pub enum CallSig {
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone)]
+/// cbindgen:export
 pub struct UnsafeSaFFIProfile {
   // bit 0..8 = R1..R8
   regclobber: u8,
@@ -111,12 +113,14 @@ impl UnsafeSaFFIProfile {
 
 #[repr(C)]
 #[derive(Debug)]
+/// cbindgen:export
 pub enum ParseError {
   FoundInvalidReg,
 }
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone)]
+/// cbindgen:export
 pub struct CDef {
   pub inargs: Box<[MapValue]>,
   pub out: COut,
@@ -124,6 +128,7 @@ pub struct CDef {
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone)]
+/// cbindgen:export
 pub enum COut {
   /// ```rust
   ///   extern "C" fn(...) -> ()
@@ -196,6 +201,7 @@ impl COut {
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
+/// cbindgen:export
 pub struct MapValue {
   pub vtype: VType,
   pub vreg: VReg,
@@ -227,6 +233,7 @@ impl VReg {
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
+/// cbindgen:export
 pub enum VType {
   U64,
   U32,
@@ -402,6 +409,7 @@ impl VType {
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
+/// cbindgen:export
 /// A structure, that stores from 1..=8
 pub struct U3(NonZero<u8>);
 
@@ -419,6 +427,7 @@ impl U3 {
 
 #[repr(C)]
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
+/// cbindgen:export
 pub enum VReg {
   R1,
   R2,

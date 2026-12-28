@@ -1,25 +1,17 @@
+//! # CTR
+//!
+//! SaVM Combined Typed Runtime declaration
+
 use std::mem::offset_of;
 use std::os::raw::c_void;
 
 use crate::structures::QuadPackedData;
 
+pub mod instruction;
+pub mod next;
+pub mod prelude;
+
 pub type DispatchFn = extern "C" fn(*mut CVMTaskState);
-
-/// If the pointer goes NULL
-/// You must use the 1st unsigned integer to get the module
-/// The second integer represents the `.text` block
-#[repr(C)]
-pub union Instruction {
-  pub module: u64,
-  pub fn_: FnInstr,
-}
-
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct FnInstr {
-  pub arg: u64,
-  pub dispatch: DispatchFn,
-}
 
 /// This is the program registry state
 /// This is created for each thread executed
@@ -71,14 +63,21 @@ pub struct VMTaskState {
   /// This is the miscellaneous pointer
   ///
   /// 1. In interpreter: Pointer to the first pickle instruction
-  /// 2. In normal JIT: Pointer to the WS
+  /// 2. In normal JIT: Pointer to the WorkingSet
   /// 2. In cinderjit: Pointer to a DispatchTable for Cinder
   pub ws: Packed64,
 
   _reserved: [u8; 8],
 }
 
-#[repr(C, align(64))]
+#[repr(C)]
+/// cbindgen:export
+/// # SAFETY NOTE:
+/// - Converting a Rust `VMTaskState` pointer to `SAVM_TOOLKIT_CVMTaskState *`
+///   and back is safe.
+/// - Do NOT construct a `SAVM_TOOLKIT_CVMTaskState` on the C/C++ side and pass
+///   it where a `VMTaskState` is expected: Rust requires 64-byte alignment and
+///   valid `_internal` state.
 pub struct CVMTaskState {
   pub r1: QuadPackedData,
   pub r2: QuadPackedData,
@@ -89,16 +88,13 @@ pub struct CVMTaskState {
   pub r7: QuadPackedData,
   pub r8: QuadPackedData,
 
-  // Part II, pads
-  pub _internal_ptr1: *mut QuadPackedData, // Scratchpad gives you 24 more registers (192-bytes) [64-byte aligned]
-  pub largepad: *mut QuadPackedData,       // Initially NULL, allocated on request
-
-  // --- Hot Path Flags (0-7) ---
-  pub _internal: [u8; 48],
+  // Internal Metadata
+  pub _internal: [u8; 64],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+/// cbindgen:field-names=[unsigned_int, signed_int, usize, bytes, raw_pointer]
 pub union Packed64 {
   pub unsigned: u64,
   pub signed: i64,
@@ -111,17 +107,23 @@ pub union Packed64 {
 #[allow(non_snake_case)]
 /// Init check FLAGS
 pub mod FLAGS {
-  /// This VMTaskState is the 1st task state in the chain
-  /// This means only this task chain can actually request vm to poll
-  pub const FLAG_JUMP_TO_RESUME: u32 = 0b000000000000000000000000000000001;
+  /// Instructs the JIT to resume at a given marker. This
+  /// also does a full fault reload of all registers from
+  /// the VMTaskState
+  pub const FLAG_JUMP_TO_RESUME: u32 = 1 << 0;
 }
 
 #[rustfmt::skip]
 #[allow(non_snake_case)]
 /// Suspension Opcode Reasons
 pub mod OPCODES {
+  /// The Section has cleanly exited
   pub const OPCODE_OK: u32 = 0;
 
+  /// The JIT Voluntarily requests to check
+  /// if a newer version is available or not
+  ///
+  /// This is equivalent to a FAULT
   pub const OPCODE_JIT_CHECK: u32 = 1;
 }
 
@@ -132,13 +134,11 @@ pub struct CVMContext {
 
 const _: () = {
   assert!(size_of::<VMTaskState>() == 128);
-
   assert!(align_of::<VMTaskState>() == 64);
 
   assert!(size_of::<CVMTaskState>() == 128);
-  assert!(align_of::<CVMTaskState>() == 64);
 
-  // The "Golden Boundary" check
+  #[cfg(not(feature = "bindgen"))]
   assert!(offset_of!(VMTaskState, scratchpad) == 64);
 };
 
@@ -868,7 +868,7 @@ instruction! {
   //
   // # MemFlags
   // [@Alignment (7-bit)] [float type (1-bit)]
-  // Alignmemt : = Alignment(3*3*3*3) * Float (2)
+  // Alignmemt : = Alignment(3*3*3*3)///Float (2)
   //
   // Alignment is expressed via Mixed-Radix system (please look at our MRX Technology our specsheet)
   // 4containers each expressing 3 states

@@ -1,23 +1,30 @@
 [package]
 name = "sart"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2024"
-license = "Apache-2.0"
 rust-version = "1.98"
-
-[dependencies]
-pastey = "^0.2"
-serde = { version = "^1", features = ["derive"] }
-
-saffi = { path = "./saffi/ffi" }
-
-# LibFFI System
-libffi-sys = { version = "^4", optional = true }
+description = "SaVM Runtime Types"
+license = "Apache-2.0"
 
 [features]
 default = []
-libffi = ["dep:libffi-sys"]
+
+bindgen = []
+
 ffi_system = ["libffi-sys/system"]
+libffi = ["dep:libffi-sys"]
 
 # WASM Compat
 wasm = ["saffi/wasm"]
+
+[lib]
+crate-type = ["cdylib", "rlib", "staticlib"]
+
+[dependencies]
+mixedradix = "^1"
+pastey = "^0.2"
+saffi = { path = "./saffi/ffi" }
+serde = { version = "^1", features = ["derive"] }
+
+# LibFFI System
+libffi-sys = { version = "^4", optional = true }
